@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import unicodedata
+from argparse import ArgumentParser
 from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import perf_counter
 from typing import Any
 
 from agent_advanced import AdvancedAgent
@@ -115,5 +117,50 @@ def main() -> None:
         print(format_rows(rows))
 
 
+def run_live_comparison() -> None:
+    """Compare both modes on the same small, fabricated conversation."""
+    config = load_config(Path(__file__).resolve().parents[2])
+    if not config.live_mode:
+        raise SystemExit("Live comparison requires LLM_PROVIDER, a model, and any credentials it needs.")
+    demo = [{
+        "id": "synthetic",
+        "user_id": "bonus-demo",
+        "turns": [
+            "Mình tên là Khánh Linh. Mình sống ở Tuy Hòa.",
+            "Mình chuyển đến Tam Kỳ.",
+        ],
+        "recall_questions": [{
+            "question": "Mình tên gì và đang sống ở đâu? Trả lời ngắn gọn.",
+            "expected_contains": ["Khánh Linh", "Tam Kỳ"],
+        }],
+    }]
+    rows = []
+    elapsed = {}
+    try:
+        with TemporaryDirectory(prefix="memory-lab-live-") as directory:
+            for mode in ("Offline", "Live"):
+                start = perf_counter()
+                for agent_type, name in ((BaselineAgent, "Baseline"), (AdvancedAgent, "Advanced")):
+                    state = Path(directory) / mode.lower() / name.lower()
+                    variant = replace(config, state_dir=state)
+                    agent = agent_type(variant, force_offline=mode == "Offline")
+                    rows.append(run_agent_benchmark(f"{name} ({mode})", agent, demo, variant))
+                elapsed[mode] = perf_counter() - start
+    except Exception as error:
+        raise SystemExit(
+            f"Live comparison failed ({type(error).__name__}). Check the provider, model and adapter."
+        ) from None
+    print(f"## Live comparison ({config.model.provider} / {config.model.model_name})\n")
+    print("Synthetic data. One conversation, two training turns and one fresh-thread recall per agent.")
+    print("Token columns use the lab estimator in both modes.")
+    print(format_rows(rows))
+    print(f"Wall clock (both agents): Offline {elapsed['Offline']:.2f}s; Live {elapsed['Live']:.2f}s.")
+
+
 if __name__ == "__main__":
-    main()
+    parser = ArgumentParser(description="Benchmark the offline memory lab or compare with a live provider.")
+    parser.add_argument("--live", action="store_true", help="Run the small, synthetic optional live comparison.")
+    if parser.parse_args().live:
+        run_live_comparison()
+    else:
+        main()

@@ -1,0 +1,14 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-8.4.2, pluggy-1.7.0 -- D:\THUCHANH LAB\LAB18\K5-L3B-Track3-Day18-DuongMinhChien-2A202603921-MemorySystems4Agent\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\THUCHANH LAB\LAB18\K5-L3B-Track3-Day18-DuongMinhChien-2A202603921-MemorySystems4Agent
+configfile: lab\config\pytest.ini
+collecting ... collected 5 items
+
+lab/tests/student/test_bonus.py::test_confidence_threshold_changes_profile_admission PASSED [ 20%]
+lab/tests/student/test_bonus.py::test_decay_expires_in_active_and_reopened_threads PASSED [ 40%]
+lab/tests/student/test_bonus.py::test_live_dispatch_uses_only_current_users_context[BaselineAgent-agent_baseline] PASSED [ 60%]
+lab/tests/student/test_bonus.py::test_live_dispatch_uses_only_current_users_context[AdvancedAgent-agent_advanced] PASSED [ 80%]
+lab/tests/student/test_bonus.py::test_failed_live_turn_keeps_advanced_state_unchanged PASSED [100%]
+
+============================== 5 passed in 0.41s ==============================

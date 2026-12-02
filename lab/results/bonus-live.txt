@@ -1,0 +1,11 @@
+## Live comparison (ollama / qwen2.5:3b)
+
+Synthetic data. One conversation, two training turns and one fresh-thread recall per agent.
+Token columns use the lab estimator in both modes.
+| Agent | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline (Offline) | 49 | 46 | 0.000 | 0.000 | 0 | 0 |
+| Advanced (Offline) | 50 | 88 | 1.000 | 5.000 | 57 | 0 |
+| Baseline (Live) | 97 | 207 | 0.000 | 0.000 | 0 | 0 |
+| Advanced (Live) | 67 | 360 | 1.000 | 5.000 | 57 | 0 |
+Wall clock (both agents): Offline 0.03s; Live 39.58s.

@@ -165,8 +165,27 @@ class UserProfileStore:
             return 0
 
 
+EXPLICIT_CONFIDENCE = 0.95
+_TENTATIVE_CONFIDENCE = 0.45
+_HEDGE = re.compile(
+    rf"^(?:theo {_SELF},\s*)?(?:(?P<subject>{_SELF})\s+)?"
+    r"(?:có lẽ|hình như|có thể|mình nghĩ là|tôi nghĩ là)(?:\s*[,;:]\s*|\s+)",
+    re.I,
+)
+_PROFILE_TIMESTAMP = re.compile(r"<!-- memory-updated (\w+) ([0-9]+(?:\.[0-9]+)?) -->")
+
+
 def extract_profile_updates(message: str) -> dict[str, str]:
     """Extract explicitly stated first-person facts and positive corrections."""
+    return {
+        key: value
+        for key, (value, confidence) in profile_candidates(message).items()
+        if confidence == EXPLICIT_CONFIDENCE
+    }
+
+
+def profile_candidates(message: str) -> dict[str, tuple[str, float]]:
+    """Score explicit claims above hedged claims using visible cues in the sentence."""
     if re.search(r"\b(?:chỉ đùa thôi|nói đùa thôi)\b", message, re.I):
         return {}
     updates = {}
@@ -179,6 +198,11 @@ def extract_profile_updates(message: str) -> dict[str, str]:
             continue
         # A correction often mentions the previous value before the positive clause.
         sentence = re.split(r",?\s+\b(?:nhưng thực ra|nhưng giờ|nhưng hiện tại)\b\s+", sentence, flags=re.I)[-1]
+        hedge = _HEDGE.match(sentence)
+        confidence = _TENTATIVE_CONFIDENCE if hedge else EXPLICIT_CONFIDENCE
+        if hedge:
+            subject = f"{hedge['subject']} " if hedge["subject"] else ""
+            sentence = subject + sentence[hedge.end():]
         for key, patterns in _FACT_PATTERNS.items():
             for pattern in patterns:
                 match = pattern.search(sentence)
@@ -205,7 +229,9 @@ def extract_profile_updates(message: str) -> dict[str, str]:
                     if re.search(r"\b(?:ngắn|gọn)\b", value, re.I) and "ngắn gọn" not in value.casefold():
                         value = f"ngắn gọn, {value}"
                 if value and len(value) <= 160:
-                    updates[key] = value
+                    previous = updates.get(key)
+                    if previous is None or confidence >= previous[1]:
+                        updates[key] = (value, confidence)
                     break
     return updates
 
@@ -235,6 +261,36 @@ def update_profile_text(text: str, updates: dict[str, str]) -> str:
     notes = "\n".join(line for line in text.splitlines() if not _field_line(line)[0]).rstrip()
     fields = "\n".join(f"- {key}: {facts[key]}" for key in PROFILE_FIELDS if key in facts)
     return f"{notes or '# User profile'}\n\n{fields}\n"
+
+
+def write_profile_fields(text: str, updates: dict[str, str], refreshed_at: float | None) -> str:
+    """Keep timestamps and profile values in the same atomic Markdown write."""
+    updated = update_profile_text(text, updates)
+    if not updates or (refreshed_at is None and "<!-- memory-updated " not in updated):
+        return updated
+    lines = [
+        line for line in updated.splitlines()
+        if not ((match := _PROFILE_TIMESTAMP.fullmatch(line)) and match[1] in updates)
+    ]
+    if refreshed_at is not None:
+        lines.extend(f"<!-- memory-updated {key} {refreshed_at:.6f} -->" for key in updates)
+    return "\n".join(lines) + "\n"
+
+
+def active_profile(text: str, ttl_seconds: float, now: float) -> tuple[str, dict[str, str]]:
+    """Hide expired fields and return their values for filtering thread history."""
+    visible = []
+    expired = {}
+    facts = profile_facts(text)
+    for line in text.splitlines(keepends=True):
+        match = _PROFILE_TIMESTAMP.fullmatch(line.rstrip("\r\n"))
+        if match:
+            key, refreshed_at = match.groups()
+            if key in facts and ttl_seconds and now - float(refreshed_at) >= ttl_seconds:
+                expired[key] = facts[key]
+        else:
+            visible.append(line)
+    return "".join(line for line in visible if _field_line(line)[0] not in expired), expired
 
 
 def message_facts(messages: list[dict[str, str]]) -> dict[str, str]:
