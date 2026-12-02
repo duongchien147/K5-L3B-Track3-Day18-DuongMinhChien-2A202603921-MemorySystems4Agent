@@ -2,7 +2,7 @@
 
 ## Thông tin và cách tái hiện
 
-- Họ và tên là Dương Minh Chiến, MSSV `2A202603921`. Thông tin được lấy từ tên checkout và remote.
+- Họ và tên là Dương Minh Chiến, MSSV `2A202603921`.
 - Môi trường chạy là Windows 10.0.26200, Python 3.13.2 và pytest 8.4.2. Các dependency được cài từ `lab/config/requirements.txt`.
 - Mã, test và ba log dùng cho báo cáo nằm trong commit `05d4481de358fbf15af7ced06e562e937728d9cb`. [Repo bài lab](https://github.com/duongchien147/K5-L3B-Track3-Day18-DuongMinhChien-2A202603921-MemorySystems4Agent)
 
@@ -28,17 +28,17 @@ New-Item -ItemType Directory -Force .pytest_cache | Out-Null
 
 ### Standard
 
-| Agent | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Baseline | 2263 | 10340 | 0.000 | 0.000 | 0 | 0 |
-| Advanced | 2498 | 17997 | 1.000 | 5.000 | 286 | 0 |
+| Agent    | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
+| -------- | ----------------: | ----------------------: | -------------------: | ---------------: | --------------------: | ----------: |
+| Baseline |              2263 |                   10340 |                0.000 |            0.000 |                     0 |           0 |
+| Advanced |              2498 |                   17997 |                1.000 |            5.000 |                   286 |           0 |
 
 ### Long-Context Stress
 
-| Agent | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Baseline | 2599 | 21619 | 0.000 | 0.000 | 0 | 0 |
-| Advanced | 2673 | 7747 | 1.000 | 5.000 | 272 | 7 |
+| Agent    | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
+| -------- | ----------------: | ----------------------: | -------------------: | ---------------: | --------------------: | ----------: |
+| Baseline |              2599 |                   21619 |                0.000 |            0.000 |                     0 |           0 |
+| Advanced |              2673 |                    7747 |                1.000 |            5.000 |                   272 |           7 |
 
 Benchmark dùng cùng tập input và thứ tự lượt cho cả hai agent. Standard có 101 lượt huấn luyện và 14 câu recall. Stress có 16 lượt huấn luyện và 3 câu recall. Mỗi câu recall chạy trên thread mới ngay sau conversation tương ứng. Mỗi suite và mỗi agent dùng state tạm riêng. Hai lần chạy cho output giống nhau. [Mã benchmark](../../lab/src/benchmark.py) · [Log benchmark](../../lab/results/benchmark.txt)
 
@@ -62,14 +62,14 @@ Mô phỏng offline phụ thuộc vào các mẫu câu có sẵn nên có thể 
 
 ## Tự đánh giá, AI và nguồn
 
-| Tiêu chí | Điểm tối đa | Bằng chứng kỹ thuật |
-| --- | ---: | --- |
-| C1–C3 | 30 | Estimator dùng chung, CRUD tách user, test compact lặp lại và bảng Stress |
-| C4 | 10 | Recall cùng thread, kiểm tra thread mới và bộ đếm Baseline |
-| C5–C6 | 25 | Test mở lại hồ sơ, đính chính và tách user |
-| C7–C8 | 20 | Công thức chỉ số, test giao thức và hai lần benchmark cho cùng output |
-| C9–C10 | 15 | Bốn test cá nhân, báo cáo và ba log gắn với commit đã xác minh |
+| Tiêu chí | Điểm tối đa | Bằng chứng kỹ thuật                                                       |
+| -------- | ----------: | ------------------------------------------------------------------------- |
+| C1–C3    |          30 | Estimator dùng chung, CRUD tách user, test compact lặp lại và bảng Stress |
+| C4       |          10 | Recall cùng thread, kiểm tra thread mới và bộ đếm Baseline                |
+| C5–C6    |          25 | Test mở lại hồ sơ, đính chính và tách user                                |
+| C7–C8    |          20 | Công thức chỉ số, test giao thức và hai lần benchmark cho cùng output     |
+| C9–C10   |          15 | Bốn test cá nhân, báo cáo và ba log gắn với commit đã xác minh            |
 
 Đủ minh chứng kỹ thuật để đối chiếu **100 điểm bắt buộc**. Điểm chính thức phụ thuộc phần chấm và vấn đáp. Bonus **0/10**.
 
-OpenAI Codex đã hỗ trợ đọc đề, triển khai code offline, viết test, chạy kiểm tra, tạo các log thực nghiệm và soạn báo cáo. Phần kiểm chứng dựa trên autograder khóa, test cá nhân, checksum và hai lần chạy benchmark. Nguồn tham khảo gồm hợp đồng phép đo, checkpoint và rubric trong repo. [Hợp đồng](../../docs/contracts.md) · [Checkpoint](../../docs/CHECKPOINTS.md) · [Rubric](../../docs/RUBRIC.md)
+OpenAI Codex đã gợi ý cách triển khai bộ nhớ theo phiên, hồ sơ `User.md` và compact memory. Codex cũng trực tiếp triển khai mã offline, viết test, chạy benchmark và soạn bản nháp báo cáo. Số liệu được lấy từ các lần chạy thực tế và có log kèm theo. Phần kiểm chứng dựa trên autograder khóa, test cá nhân, checksum và hai lần chạy benchmark. Nguồn tham khảo gồm hợp đồng phép đo, checkpoint và rubric trong repo. [Hợp đồng](../../docs/contracts.md) · [Checkpoint](../../docs/CHECKPOINTS.md) · [Rubric](../../docs/RUBRIC.md)
